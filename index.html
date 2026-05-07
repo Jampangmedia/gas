@@ -1,0 +1,1157 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Fourthwall Formatter v3</title>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0a0a0f;--s1:#13131c;--s2:#1a1a26;--s3:#22222f;
+  --bdr:#2a2a3a;--acc:#7c6af7;--acc2:#5eead4;--acc3:#f472b6;
+  --txt:#e8e8f0;--muted:#6b6b8a;--ok:#4ade80;--err:#f87171;--warn:#fbbf24;
+  --r:8px;--r2:12px;
+}
+body{background:var(--bg);color:var(--txt);font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh;display:flex;flex-direction:column;overflow:hidden}
+
+/* HEADER */
+header{background:var(--s1);border-bottom:1px solid var(--bdr);padding:11px 20px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.logo{font-size:17px;font-weight:800;background:linear-gradient(135deg,var(--acc),var(--acc2));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.hbadge{font-size:10px;padding:2px 7px;border-radius:20px;font-weight:700}
+.hb1{background:rgba(124,106,247,.2);color:var(--acc);border:1px solid rgba(124,106,247,.4)}
+.hb2{background:rgba(94,234,212,.1);color:var(--acc2);border:1px solid rgba(94,234,212,.3)}
+.hb3{background:rgba(244,114,182,.1);color:var(--acc3);border:1px solid rgba(244,114,182,.3)}
+.hright{display:flex;align-items:center;gap:8px}
+.uavatar{width:26px;height:26px;border-radius:50%;border:2px solid var(--acc);display:none}
+.uname{font-size:11px;color:var(--muted)}
+
+/* AUTH BAR */
+.authbar{background:var(--s2);border-bottom:1px solid var(--bdr);padding:8px 20px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;flex-shrink:0}
+.adot{width:8px;height:8px;border-radius:50%;background:var(--err);flex-shrink:0}
+.adot.on{background:var(--ok);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.atxt{font-size:12px;font-weight:600}
+.bsel{background:var(--s1);border:1px solid var(--bdr);color:var(--txt);padding:5px 10px;border-radius:var(--r);font-size:12px;min-width:200px;outline:none;cursor:pointer}
+.bsel:focus{border-color:var(--acc)}
+
+/* LAYOUT */
+.wrap{display:grid;grid-template-columns:1fr 1fr;flex:1;overflow:hidden;height:calc(100vh - 85px)}
+.pane{display:flex;flex-direction:column;border-right:1px solid var(--bdr);overflow:hidden}
+.pane:last-child{border-right:none}
+.phdr{background:var(--s2);padding:8px 14px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--muted);border-bottom:1px solid var(--bdr);display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+
+/* FIELDS */
+.flds{background:var(--s3);padding:10px 14px;border-bottom:1px solid var(--bdr);display:flex;flex-direction:column;gap:7px;overflow-y:auto;max-height:265px;flex-shrink:0}
+.frow{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.fld{display:flex;flex-direction:column;gap:3px}
+.flbl{font-size:9px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;display:flex;justify-content:space-between}
+.finp{background:var(--s1);border:1px solid var(--bdr);color:var(--txt);padding:6px 9px;border-radius:var(--r);font-size:12px;font-family:inherit;outline:none;transition:border-color .2s;width:100%}
+.finp:focus{border-color:var(--acc)}
+.cct{font-size:9px;color:var(--muted)}
+.cct.w{color:var(--warn)} .cct.o{color:var(--err)}
+
+/* TEXTAREA */
+.rawwrap{flex:1;padding:12px 14px;overflow-y:auto}
+#rawArt{width:100%;height:100%;min-height:180px;background:transparent;border:none;color:var(--txt);font-size:12px;line-height:1.75;resize:none;outline:none;font-family:'Cascadia Code','Consolas',monospace}
+
+/* STATS */
+.sbar{display:flex;gap:14px;padding:6px 14px;background:var(--s2);border-top:1px solid var(--bdr);font-size:10px;color:var(--muted);flex-shrink:0}
+.sbar strong{color:var(--txt)}
+
+/* ACTIONS */
+.acts{padding:8px 12px;background:var(--s1);border-top:1px solid var(--bdr);display:flex;gap:6px;flex-wrap:wrap;flex-shrink:0}
+
+/* BUTTONS */
+.btn{padding:7px 13px;border-radius:var(--r);font-size:11px;font-weight:700;cursor:pointer;border:none;transition:all .2s;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;font-family:inherit}
+.btn:disabled{opacity:.3;cursor:not-allowed}
+.bp{background:var(--acc);color:#fff} .bp:hover:not(:disabled){background:#6b5ce6}
+.bs{background:var(--s3);color:var(--txt);border:1px solid var(--bdr)} .bs:hover:not(:disabled){border-color:var(--acc);color:var(--acc)}
+.bok{background:var(--ok);color:#000} .bok:hover:not(:disabled){opacity:.85}
+.bw{background:var(--warn);color:#000} .bw:hover:not(:disabled){opacity:.85}
+.be{background:var(--err);color:#fff} .be:hover:not(:disabled){opacity:.85}
+.bsm{padding:5px 10px;font-size:10px}
+
+/* TABS */
+.opane{display:flex;flex-direction:column;overflow:hidden}
+.tabs{display:flex;background:var(--s1);border-bottom:1px solid var(--bdr);overflow-x:auto;flex-shrink:0}
+.tab{padding:9px 13px;font-size:10px;font-weight:700;cursor:pointer;color:var(--muted);border-bottom:2px solid transparent;transition:all .2s;user-select:none;white-space:nowrap;text-transform:uppercase;letter-spacing:.5px}
+.tab.on{color:var(--acc);border-bottom-color:var(--acc);background:rgba(124,106,247,.06)}
+.tc{flex:1;overflow-y:auto;display:none;padding:12px 14px;flex-direction:column;gap:10px}
+.tc.on{display:flex}
+
+/* HTML OUTPUT */
+#htmlOut{width:100%;flex:1;min-height:340px;background:var(--s3);border:1px solid var(--bdr);color:#a8ff78;font-size:10.5px;line-height:1.65;padding:12px;border-radius:var(--r);resize:none;outline:none;font-family:'Cascadia Code','Consolas',monospace}
+
+/* PREVIEW */
+.prev{background:#fff;color:#111;border-radius:var(--r2);padding:28px 32px;min-height:340px;font-family:Georgia,serif;line-height:1.85;overflow-y:auto}
+.prev h1{font-size:22px;margin-bottom:14px;line-height:1.3}
+.prev h2{font-size:17px;margin:20px 0 8px;border-bottom:2px solid #f0f0f0;padding-bottom:4px}
+.prev h3{font-size:14px;margin:14px 0 5px;color:#444}
+.prev p{margin-bottom:12px;color:#333;font-size:14px}
+.prev ul,.prev ol{margin:0 0 12px 20px}
+.prev li{margin-bottom:4px;font-size:14px;color:#444}
+.prev blockquote{border-left:4px solid #7c6af7;padding:10px 14px;background:#f5f3ff;color:#666;font-style:italic;margin:14px 0;border-radius:0 8px 8px 0}
+.prev a{color:#7c6af7} .prev code{background:#f4f4f4;padding:1px 5px;border-radius:3px;font-size:11px;font-family:monospace}
+
+/* PUBLISH */
+.pub{display:flex;flex-direction:column;gap:10px}
+.card{background:var(--s2);border:1px solid var(--bdr);border-radius:var(--r2);padding:13px}
+.ch4{font-size:11px;font-weight:700;color:var(--acc2);margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.orow{display:flex;align-items:center;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--bdr)}
+.orow:last-child{border-bottom:none}
+.orow span{font-size:12px}
+.tog{position:relative;width:36px;height:19px;flex-shrink:0}
+.tog input{opacity:0;width:0;height:0}
+.sl{position:absolute;inset:0;background:var(--bdr);border-radius:20px;cursor:pointer;transition:.3s}
+.sl::before{content:'';position:absolute;width:13px;height:13px;left:3px;bottom:3px;background:#fff;border-radius:50%;transition:.3s}
+input:checked+.sl{background:var(--acc)}
+input:checked+.sl::before{transform:translateX(17px)}
+.pbar{height:3px;background:var(--bdr);border-radius:2px;overflow:hidden}
+.pfill{height:100%;background:linear-gradient(90deg,var(--acc),var(--acc2));width:0%;transition:width .5s ease}
+
+/* GEO CARD */
+.geocard{background:linear-gradient(135deg,rgba(94,234,212,.08),rgba(124,106,247,.08));border:1px solid rgba(94,234,212,.2);border-radius:var(--r2);padding:13px}
+.geoinfo{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.geoitem{background:var(--s1);border-radius:var(--r);padding:8px 10px;font-size:11px}
+.geoitem .gl{color:var(--muted);font-size:9px;text-transform:uppercase;font-weight:700;margin-bottom:2px}
+.geoitem .gv{color:var(--acc2);font-weight:700}
+
+/* LOG */
+.log{background:var(--bg);border:1px solid var(--bdr);border-radius:var(--r);padding:9px 12px;min-height:80px;max-height:140px;font-size:10px;font-family:'Cascadia Code','Consolas',monospace;overflow-y:auto}
+.le{padding:1px 0;color:var(--muted)}
+.le.ok{color:var(--ok)} .le.err{color:var(--err)} .le.inf{color:var(--acc2)} .le.w{color:var(--warn)}
+
+/* SEO SCORE */
+.sc{background:var(--s2);border:1px solid var(--bdr);border-radius:var(--r);padding:12px}
+.sch{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.sct{font-size:11px;font-weight:700}
+.scb{font-size:10px;font-weight:700;padding:2px 9px;border-radius:20px}
+.scb.g{background:rgba(74,222,128,.15);color:var(--ok)}
+.scb.w{background:rgba(251,191,36,.15);color:var(--warn)}
+.scb.b{background:rgba(248,113,113,.15);color:var(--err)}
+.cl{list-style:none;display:flex;flex-direction:column;gap:3px}
+.cl li{font-size:10px;display:flex;gap:7px}
+.cl li.p{color:var(--ok)} .cl li.w{color:var(--warn)} .cl li.f{color:var(--err)}
+
+/* SCHEMA */
+.sbox{background:var(--s2);border:1px solid var(--bdr);border-radius:var(--r);padding:12px}
+.sbox pre{font-size:10px;color:#a8ff78;white-space:pre-wrap;word-break:break-all;font-family:monospace;max-height:400px;overflow-y:auto}
+
+/* TOAST */
+.toast{position:fixed;bottom:20px;right:20px;padding:10px 16px;border-radius:var(--r);font-weight:700;font-size:12px;z-index:9999;opacity:0;transform:translateY(6px);transition:all .3s;pointer-events:none;max-width:280px}
+.toast.on{opacity:1;transform:translateY(0)}
+.toast.ok{background:var(--ok);color:#000}
+.toast.er{background:var(--err);color:#fff}
+.toast.wn{background:var(--warn);color:#000}
+
+/* UNIQUE ID badge */
+.uid{font-size:9px;color:var(--muted);font-family:monospace}
+
+@media(max-width:768px){
+  .wrap{grid-template-columns:1fr;height:auto;overflow:visible}
+  body{overflow:auto}
+  .pane{height:70vh}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div style="display:flex;align-items:center;gap:8px">
+    <div class="logo">⚡ Fourthwall</div>
+    <span class="hbadge hb1">SEO Editor</span>
+    <span class="hbadge hb2">Blogger API v3</span>
+    <span class="hbadge hb3">Geo-Aware</span>
+  </div>
+  <div class="hright">
+    <img id="uavatar" class="uavatar" src="" alt=""/>
+    <span id="uname" class="uname"></span>
+    <button class="btn be bsm" id="logoutBtn" style="display:none" onclick="doLogout()">Logout</button>
+  </div>
+</header>
+
+<div class="authbar">
+  <div style="display:flex;align-items:center;gap:7px">
+    <span class="adot" id="adot"></span>
+    <span class="atxt" id="atxt">Belum terhubung ke Google</span>
+  </div>
+  <button class="btn bp bsm" id="loginBtn" onclick="doLogin()">🔐 Login Google</button>
+  <div id="bwrap" style="display:none">
+    <select class="bsel" id="bsel" onchange="onBlog()">
+      <option value="">— Pilih Blog —</option>
+    </select>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <!-- ===== LEFT PANE ===== -->
+  <div class="pane">
+    <div class="phdr">
+      <span>✍️ Artikel Mentah</span>
+      <button class="btn bs bsm" onclick="loadSample()">📄 Contoh</button>
+    </div>
+
+    <div class="flds">
+      <div class="fld">
+        <label class="flbl">🎯 Focus Keyword</label>
+        <input class="finp" id="fkw" placeholder="wisata bogor terbaik"/>
+      </div>
+      <div class="frow">
+        <div class="fld">
+          <label class="flbl">Meta Title <span class="cct" id="ct">0/60</span></label>
+          <input class="finp" id="mtitle" placeholder="Judul SEO maks 60 char" oninput="cc('mtitle','ct',60)"/>
+        </div>
+        <div class="fld">
+          <label class="flbl">URL Slug</label>
+          <input class="finp" id="slug" placeholder="judul-artikel-seo"/>
+        </div>
+      </div>
+      <div class="fld">
+        <label class="flbl">Meta Description <span class="cct" id="cd">0/160</span></label>
+        <input class="finp" id="mdesc" placeholder="Deskripsi singkat maks 160 char" oninput="cc('mdesc','cd',160)"/>
+      </div>
+      <div class="frow">
+        <div class="fld">
+          <label class="flbl">Kategori</label>
+          <input class="finp" id="cat" placeholder="Wisata, Teknologi..."/>
+        </div>
+        <div class="fld">
+          <label class="flbl">Author</label>
+          <input class="finp" id="auth" placeholder="Nama Penulis"/>
+        </div>
+      </div>
+      <div class="fld">
+        <label class="flbl">Tags / Labels (pisah koma)</label>
+        <input class="finp" id="tags" placeholder="tag1, tag2, tag3"/>
+      </div>
+      <div class="fld">
+        <label class="flbl">🌍 Geo Placeholder (opsional)</label>
+        <input class="finp" id="geopholder" placeholder="{kota} ditulis di artikel → diganti nama kota pembaca"/>
+      </div>
+    </div>
+
+    <div class="rawwrap">
+      <textarea id="rawArt" placeholder="Paste artikel mentah di sini...
+
+Markdown yang didukung:
+# H1  ## H2  ### H3
+> blockquote
+- list item  /  1. ordered
+**bold**  *italic*  \`code\`
+[teks](url)
+
+Geo-aware placeholder:
+{kota}   → diganti nama kota pembaca
+{negara} → diganti nama negara
+{region} → diganti nama provinsi/region"></textarea>
+    </div>
+
+    <div class="sbar">
+      <span><strong id="wc">0</strong> kata</span>
+      <span><strong id="cc2">0</strong> char</span>
+      <span>~<strong id="rt">0</strong> menit</span>
+      <span>ID: <strong id="postUid" class="uid">—</strong></span>
+    </div>
+
+    <div class="acts">
+      <button class="btn bp" onclick="processArt()">⚡ Proses</button>
+      <button class="btn bs" onclick="autoSEO()">🤖 Auto SEO</button>
+      <button class="btn bs" onclick="genUID()">🔑 New UID</button>
+      <button class="btn bs bsm" onclick="clearAll()">🗑 Clear</button>
+    </div>
+  </div>
+
+  <!-- ===== RIGHT PANE ===== -->
+  <div class="pane opane">
+    <div class="tabs">
+      <div class="tab on"  onclick="stab('pub')">🚀 Publish</div>
+      <div class="tab"     onclick="stab('html')">📄 HTML</div>
+      <div class="tab"     onclick="stab('prev')">👁 Preview</div>
+      <div class="tab"     onclick="stab('seo')">📊 SEO</div>
+      <div class="tab"     onclick="stab('schema')">🔧 Schema</div>
+      <div class="tab"     onclick="stab('geo')">🌍 Geo</div>
+    </div>
+
+    <!-- PUBLISH TAB -->
+    <div class="tc on" id="tab-pub">
+      <div class="pub">
+
+        <div class="card">
+          <div class="ch4">⚙️ Opsi Publish</div>
+          <div class="orow"><span>Simpan sebagai Draft</span>
+            <label class="tog"><input type="checkbox" id="isDraft" checked><span class="sl"></span></label></div>
+          <div class="orow"><span>Sertakan JSON-LD Schema</span>
+            <label class="tog"><input type="checkbox" id="inclSchema" checked><span class="sl"></span></label></div>
+          <div class="orow"><span>Sertakan Inline CSS (styling artikel)</span>
+            <label class="tog"><input type="checkbox" id="inclCSS" checked><span class="sl"></span></label></div>
+          <div class="orow"><span>Sertakan Geo-Aware JS</span>
+            <label class="tog"><input type="checkbox" id="inclGeo" checked><span class="sl"></span></label></div>
+          <div class="orow"><span>Sertakan komentar SEO meta</span>
+            <label class="tog"><input type="checkbox" id="inclMeta" checked><span class="sl"></span></label></div>
+        </div>
+
+        <div style="display:flex;gap:7px;flex-wrap:wrap">
+          <button class="btn bok" id="pubBtn" onclick="doPublish(false)" disabled>🚀 Publish</button>
+          <button class="btn bw"  id="draftBtn" onclick="doPublish(true)"  disabled>📝 Draft</button>
+          <button class="btn bs bsm" onclick="processArt()">⚡ Proses Ulang</button>
+        </div>
+
+        <div class="pbar"><div class="pfill" id="pfill"></div></div>
+
+        <div class="card">
+          <div class="ch4">📋 Hasil Publish Terakhir</div>
+          <div id="lastpost" style="font-size:11px;color:var(--muted)">Belum ada post yang dikirim.</div>
+        </div>
+
+        <div class="card">
+          <div class="ch4">📟 Activity Log</div>
+          <div class="log" id="lg">
+            <div class="le inf">» [READY] Tool siap. Silakan login Google.</div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- HTML TAB -->
+    <div class="tc" id="tab-html">
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <button class="btn bok bsm" onclick="doCopy('htmlOut','✅ HTML disalin!')">📋 Copy HTML</button>
+        <button class="btn bs bsm"  onclick="copyClean()">✂️ Clean</button>
+        <button class="btn bs bsm"  onclick="dlHTML()">⬇ Download</button>
+      </div>
+      <textarea id="htmlOut" readonly placeholder="Klik ⚡ Proses untuk generate HTML..."></textarea>
+    </div>
+
+    <!-- PREVIEW TAB -->
+    <div class="tc" id="tab-prev">
+      <div class="prev" id="prevArea">
+        <p style="color:#aaa;text-align:center;padding:40px 0">Preview muncul setelah diproses.</p>
+      </div>
+    </div>
+
+    <!-- SEO TAB -->
+    <div class="tc" id="tab-seo">
+      <div id="seoPanel"><p style="font-size:11px;color:var(--muted)">Proses artikel untuk melihat SEO score.</p></div>
+    </div>
+
+    <!-- SCHEMA TAB -->
+    <div class="tc" id="tab-schema">
+      <div class="sbox">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <span style="font-size:11px;font-weight:700">JSON-LD Article Schema</span>
+          <button class="btn bs bsm" onclick="doCopy('schemaOut','✅ Schema disalin!')">Copy</button>
+        </div>
+        <pre id="schemaOut">Schema muncul setelah artikel diproses.</pre>
+      </div>
+    </div>
+
+    <!-- GEO TAB -->
+    <div class="tc" id="tab-geo">
+      <div class="geocard">
+        <div class="ch4" style="color:var(--acc2)">🌍 Geo-Aware Content Engine</div>
+        <p style="font-size:11px;color:var(--muted);margin-bottom:10px;line-height:1.6">
+          Setiap post yang dihasilkan menyertakan script JS yang mendeteksi lokasi pembaca via IP (ipapi.co) dan mengganti placeholder <code style="background:var(--s1);padding:1px 5px;border-radius:4px;color:var(--acc2)">{kota}</code>, <code style="background:var(--s1);padding:1px 5px;border-radius:4px;color:var(--acc2)">{negara}</code>, <code style="background:var(--s1);padding:1px 5px;border-radius:4px;color:var(--acc2)">{region}</code> dengan data lokasi pembaca secara real-time.
+        </p>
+        <div class="geoinfo">
+          <div class="geoitem"><div class="gl">API Provider</div><div class="gv">ipapi.co (free)</div></div>
+          <div class="geoitem"><div class="gl">Cache</div><div class="gv">localStorage 24h</div></div>
+          <div class="geoitem"><div class="gl">Fallback</div><div class="gv">Visitor / Pembaca</div></div>
+          <div class="geoitem"><div class="gl">Per-Post UID</div><div class="gv" id="geoUID">—</div></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="ch4">🧪 Test Geo Script</div>
+        <p style="font-size:11px;color:var(--muted);margin-bottom:10px">Simulasi bagaimana script berjalan di browser pembaca:</p>
+        <button class="btn bp bsm" onclick="testGeo()">▶ Run Test Geo</button>
+        <div id="georesult" style="margin-top:10px;font-size:11px;color:var(--acc2);line-height:1.7"></div>
+      </div>
+      <div class="card">
+        <div class="ch4">📦 Cache Info</div>
+        <div id="cacheinfo" style="font-size:11px;color:var(--muted)">—</div>
+        <button class="btn bs bsm" style="margin-top:8px" onclick="clearGeoCache()">🗑 Clear Cache</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ============================================================
+// CONFIG
+// ============================================================
+const CLIENT_ID = '61584686325-14i0km08b80qmd5nqnblli0uprv5vgtg.apps.googleusercontent.com';
+const SCOPES = 'https://www.googleapis.com/auth/blogger https://www.googleapis.com/auth/userinfo.profile';
+const GEO_API = 'https://ipapi.co/json/';
+const CACHE_KEY = 'fw_geo_cache';
+const CACHE_TTL = 86400000; // 24 jam
+
+let tokenClient = null;
+let accessToken = null;
+let selectedBlogId = null;
+let processedHTML = '';
+let schemaCode = '';
+let postUID = genUIDval();
+
+// ============================================================
+// GIS INIT — tunggu script load
+// ============================================================
+function waitGIS(cb, n=0) {
+  if (window.google && google.accounts && google.accounts.oauth2) cb();
+  else if (n < 30) setTimeout(() => waitGIS(cb, n+1), 300);
+  else addLog('⚠️ Google GIS gagal load. Cek koneksi internet.', 'w');
+}
+
+window.addEventListener('load', () => {
+  waitGIS(() => {
+    tokenClient = google.accounts.oauth2.initTokenClient({
+      client_id: CLIENT_ID,
+      scope: SCOPES,
+      callback: async (r) => {
+        if (r.error) { addLog('❌ OAuth: ' + r.error, 'err'); toast('Login gagal: '+r.error,'er'); return; }
+        accessToken = r.access_token;
+        addLog('✅ Login berhasil!', 'ok');
+        await Promise.all([fetchProfile(), fetchBlogs()]);
+        setAuth(true);
+      }
+    });
+    addLog('» GIS ready. Klik Login untuk mulai.', 'inf');
+  });
+  updateCacheInfo();
+});
+
+// ============================================================
+// AUTH
+// ============================================================
+function doLogin() {
+  if (!tokenClient) { waitGIS(doLogin); return; }
+  tokenClient.requestAccessToken({ prompt: 'select_account' });
+}
+
+function doLogout() {
+  if (accessToken) google.accounts.oauth2.revoke(accessToken, () => {});
+  accessToken = null; selectedBlogId = null;
+  setAuth(false);
+  document.getElementById('bsel').innerHTML = '<option value="">— Pilih Blog —</option>';
+  document.getElementById('uname').textContent = '';
+  document.getElementById('uavatar').style.display = 'none';
+  addLog('👋 Logout.', 'inf');
+}
+
+function setAuth(on) {
+  document.getElementById('adot').className = 'adot' + (on ? ' on' : '');
+  document.getElementById('atxt').textContent = on ? '✓ Terhubung ke Google' : 'Belum terhubung ke Google';
+  document.getElementById('loginBtn').style.display = on ? 'none' : '';
+  document.getElementById('logoutBtn').style.display = on ? '' : 'none';
+  document.getElementById('bwrap').style.display = on ? '' : 'none';
+  updatePubBtns();
+}
+
+function updatePubBtns() {
+  const ok = !!accessToken && !!selectedBlogId && !!processedHTML;
+  document.getElementById('pubBtn').disabled = !ok;
+  document.getElementById('draftBtn').disabled = !ok;
+}
+
+// ============================================================
+// PROFILE & BLOGS
+// ============================================================
+async function fetchProfile() {
+  try {
+    const r = await apiGet('https://www.googleapis.com/oauth2/v2/userinfo');
+    if (r.name) {
+      document.getElementById('uname').textContent = r.name;
+      if (r.picture) {
+        const el = document.getElementById('uavatar');
+        el.src = r.picture; el.style.display = '';
+      }
+    }
+  } catch(e) {}
+}
+
+async function fetchBlogs() {
+  try {
+    const d = await apiGet('https://www.googleapis.com/blogger/v3/users/self/blogs');
+    if (d.error) throw new Error(d.error.message);
+    const sel = document.getElementById('bsel');
+    sel.innerHTML = '<option value="">— Pilih Blog —</option>';
+    (d.items||[]).forEach(b => {
+      const o = document.createElement('option');
+      o.value = b.id; o.textContent = b.name; sel.appendChild(o);
+    });
+    addLog(`📚 ${(d.items||[]).length} blog ditemukan.`, 'inf');
+    if ((d.items||[]).length === 1) { sel.value = d.items[0].id; onBlog(); }
+  } catch(e) { addLog('❌ Fetch blog: ' + e.message, 'err'); }
+}
+
+function onBlog() {
+  selectedBlogId = document.getElementById('bsel').value;
+  if (selectedBlogId) {
+    const nm = document.getElementById('bsel').options[document.getElementById('bsel').selectedIndex].text;
+    addLog(`📌 Blog: ${nm}`, 'inf');
+  }
+  updatePubBtns();
+}
+
+async function apiGet(url) {
+  const r = await fetch(url, { headers: { Authorization: 'Bearer ' + accessToken } });
+  return r.json();
+}
+
+// ============================================================
+// GEO FUNCTIONS
+// ============================================================
+async function fetchGeo() {
+  // Cek cache
+  try {
+    const cached = localStorage.getItem(CACHE_KEY);
+    if (cached) {
+      const obj = JSON.parse(cached);
+      if (Date.now() - obj.ts < CACHE_TTL) return obj.data;
+    }
+  } catch(e) {}
+
+  // Fetch fresh
+  try {
+    const r = await fetch(GEO_API);
+    const d = await r.json();
+    const geo = {
+      city: d.city || 'Indonesia',
+      country: d.country_name || 'Indonesia',
+      region: d.region || '',
+      country_code: d.country_code || 'ID',
+      lat: d.latitude || -6.2,
+      lon: d.longitude || 106.8,
+      timezone: d.timezone || 'Asia/Jakarta',
+      ip: d.ip || ''
+    };
+    localStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), data: geo }));
+    return geo;
+  } catch(e) {
+    return { city: 'Kota Anda', country: 'Indonesia', region: 'Jawa', country_code: 'ID', lat: -6.2, lon: 106.8, timezone: 'Asia/Jakarta', ip: '' };
+  }
+}
+
+async function testGeo() {
+  document.getElementById('georesult').textContent = '⏳ Mengambil data geo...';
+  const geo = await fetchGeo();
+  document.getElementById('georesult').innerHTML = `
+    <table style="width:100%;border-collapse:collapse">
+      <tr><td style="padding:3px 8px;color:var(--muted)">🏙 Kota</td><td style="color:var(--acc2);font-weight:700">${geo.city}</td></tr>
+      <tr><td style="padding:3px 8px;color:var(--muted)">🌏 Negara</td><td style="color:var(--acc2)">${geo.country} (${geo.country_code})</td></tr>
+      <tr><td style="padding:3px 8px;color:var(--muted)">📍 Region</td><td style="color:var(--acc2)">${geo.region}</td></tr>
+      <tr><td style="padding:3px 8px;color:var(--muted)">🕐 Timezone</td><td style="color:var(--acc2)">${geo.timezone}</td></tr>
+      <tr><td style="padding:3px 8px;color:var(--muted)">🌐 IP</td><td style="color:var(--muted)">${geo.ip}</td></tr>
+    </table>
+    <div style="margin-top:8px;color:var(--ok)">✅ Cache aktif 24 jam di localStorage</div>`;
+  updateCacheInfo();
+}
+
+function updateCacheInfo() {
+  try {
+    const c = localStorage.getItem(CACHE_KEY);
+    if (c) {
+      const obj = JSON.parse(c);
+      const age = Math.round((Date.now() - obj.ts) / 60000);
+      const left = Math.round((CACHE_TTL - (Date.now() - obj.ts)) / 3600000);
+      document.getElementById('cacheinfo').innerHTML =
+        `Cache tersimpan: <strong style="color:var(--acc2)">${obj.data.city}, ${obj.data.country}</strong><br>
+         Umur: ${age} menit | Expires: ~${left} jam lagi`;
+    } else {
+      document.getElementById('cacheinfo').textContent = 'Belum ada cache. Klik "Run Test Geo" untuk test.';
+    }
+  } catch(e) {}
+}
+
+function clearGeoCache() {
+  localStorage.removeItem(CACHE_KEY);
+  document.getElementById('cacheinfo').textContent = '✅ Cache dihapus.';
+  toast('🗑 Geo cache dihapus', 'wn');
+}
+
+// ============================================================
+// UNIQUE POST ID
+// ============================================================
+function genUIDval() {
+  return 'fw-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2,7);
+}
+
+function genUID() {
+  postUID = genUIDval();
+  document.getElementById('postUid').textContent = postUID;
+  document.getElementById('geoUID').textContent = postUID;
+  toast('🔑 UID baru: ' + postUID, 'wn');
+}
+
+// ============================================================
+// INLINE CSS PER POST
+// ============================================================
+function buildPostCSS(uid) {
+  return `<style id="${uid}-css">
+/* Fourthwall Post: ${uid} */
+.fw-${uid} {
+  font-family: 'Georgia', serif;
+  line-height: 1.85;
+  color: #222;
+  max-width: 100%;
+}
+.fw-${uid} h1 {
+  font-size: 1.9em;
+  font-weight: 800;
+  line-height: 1.25;
+  margin: 0 0 .6em;
+  color: #111;
+}
+.fw-${uid} h2 {
+  font-size: 1.35em;
+  font-weight: 700;
+  margin: 1.6em 0 .5em;
+  padding-bottom: .3em;
+  border-bottom: 2px solid #f0f0f0;
+  color: #222;
+}
+.fw-${uid} h3 {
+  font-size: 1.1em;
+  font-weight: 700;
+  margin: 1.2em 0 .4em;
+  color: #333;
+}
+.fw-${uid} p {
+  margin: 0 0 1em;
+  color: #444;
+}
+.fw-${uid} ul,.fw-${uid} ol {
+  margin: 0 0 1em 1.4em;
+}
+.fw-${uid} li {
+  margin-bottom: .4em;
+  color: #444;
+}
+.fw-${uid} blockquote {
+  border-left: 4px solid #7c6af7;
+  background: #f5f3ff;
+  padding: .8em 1em;
+  margin: 1em 0;
+  border-radius: 0 8px 8px 0;
+  color: #555;
+  font-style: italic;
+}
+.fw-${uid} a {
+  color: #7c6af7;
+  text-decoration: underline;
+  text-decoration-color: rgba(124,106,247,.3);
+}
+.fw-${uid} a:hover {
+  text-decoration-color: #7c6af7;
+}
+.fw-${uid} code {
+  background: #f4f4f4;
+  padding: 1px 5px;
+  border-radius: 3px;
+  font-size: .88em;
+  font-family: monospace;
+  color: #e83e8c;
+}
+.fw-${uid} strong {
+  color: #111;
+  font-weight: 700;
+}
+/* Geo banner */
+.fw-geo-banner-${uid} {
+  background: linear-gradient(135deg,#f0f9ff,#e0f2fe);
+  border-left: 4px solid #0ea5e9;
+  padding: .7em 1em;
+  margin: 1em 0;
+  border-radius: 0 8px 8px 0;
+  font-size: .9em;
+  color: #0369a1;
+  display: none;
+}
+</style>`;
+}
+
+// ============================================================
+// GEO JS PER POST
+// ============================================================
+function buildGeoJS(uid, keyword) {
+  return `<script id="${uid}-geo">
+(function() {
+  var UID = '${uid}';
+  var KW  = '${keyword}';
+  var CACHE_KEY = 'fw_geo_cache';
+  var TTL = 86400000;
+
+  function applyGeo(geo) {
+    // Replace placeholder teks di dalam konten
+    var wrap = document.querySelector('.fw-' + UID);
+    if (!wrap) return;
+
+    // Ganti semua text node
+    function replaceInNode(node) {
+      if (node.nodeType === 3) {
+        node.textContent = node.textContent
+          .replace(/\{kota\}/g, geo.city)
+          .replace(/\{negara\}/g, geo.country)
+          .replace(/\{region\}/g, geo.region || geo.city);
+      } else {
+        node.childNodes.forEach(replaceInNode);
+      }
+    }
+    replaceInNode(wrap);
+
+    // Tampilkan geo banner jika ada
+    var banner = document.querySelector('.fw-geo-banner-' + UID);
+    if (banner) {
+      banner.style.display = 'block';
+      banner.innerHTML = '📍 Konten ini disesuaikan untuk pembaca dari <strong>' + geo.city + ', ' + geo.country + '</strong>';
+    }
+
+    // Set data attribute untuk analytics
+    wrap.setAttribute('data-reader-city', geo.city);
+    wrap.setAttribute('data-reader-country', geo.country);
+    wrap.setAttribute('data-reader-tz', geo.timezone);
+  }
+
+  function loadGeo() {
+    try {
+      var cached = localStorage.getItem(CACHE_KEY);
+      if (cached) {
+        var obj = JSON.parse(cached);
+        if (Date.now() - obj.ts < TTL) { applyGeo(obj.data); return; }
+      }
+    } catch(e) {}
+
+    fetch('https://ipapi.co/json/')
+      .then(function(r) { return r.json(); })
+      .then(function(d) {
+        var geo = {
+          city: d.city || 'Indonesia',
+          country: d.country_name || 'Indonesia',
+          region: d.region || '',
+          country_code: d.country_code || 'ID',
+          timezone: d.timezone || 'Asia/Jakarta'
+        };
+        try {
+          localStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), data: geo }));
+        } catch(e) {}
+        applyGeo(geo);
+      })
+      .catch(function() {
+        applyGeo({ city: 'Kota Anda', country: 'Indonesia', region: 'Jawa', country_code: 'ID', timezone: 'Asia/Jakarta' });
+      });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', loadGeo);
+  } else {
+    loadGeo();
+  }
+})();
+<\/script>`;
+}
+
+// ============================================================
+// MARKDOWN PARSER
+// ============================================================
+function parseMD(text) {
+  var lines = text.split('\n');
+  var html = '', inUl = false, inOl = false;
+  lines.forEach(function(line) {
+    if (!/^[\-\*\+] /.test(line) && inUl) { html += '</ul>\n'; inUl = false; }
+    if (!/^\d+\.\s/.test(line)   && inOl) { html += '</ol>\n'; inOl = false; }
+
+    if      (/^### (.+)/.test(line)) html += '<h3>' + inl(line.replace(/^### /,'')) + '</h3>\n';
+    else if (/^## (.+)/.test(line))  html += '<h2>' + inl(line.replace(/^## /,''))  + '</h2>\n';
+    else if (/^# (.+)/.test(line))   html += '<h1>' + inl(line.replace(/^# /,''))   + '</h1>\n';
+    else if (/^> (.+)/.test(line))   html += '<blockquote>' + inl(line.replace(/^> /,'')) + '</blockquote>\n';
+    else if (/^[\-\*\+] (.+)/.test(line)) {
+      if (!inUl) { html += '<ul>\n'; inUl = true; }
+      html += '<li>' + inl(line.replace(/^[\-\*\+] /,'')) + '</li>\n';
+    } else if (/^\d+\.\s(.+)/.test(line)) {
+      if (!inOl) { html += '<ol>\n'; inOl = true; }
+      html += '<li>' + inl(line.replace(/^\d+\.\s/,'')) + '</li>\n';
+    } else if (line.trim() === '') {
+      html += '\n';
+    } else {
+      html += '<p>' + inl(line) + '</p>\n';
+    }
+  });
+  if (inUl) html += '</ul>\n';
+  if (inOl) html += '</ol>\n';
+  return html;
+}
+
+function inl(t) {
+  return t
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*(.+?)\*/g,       '<em>$1</em>')
+    .replace(/`([^`]+)`/g,        '<code>$1</code>')
+    .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+}
+
+function boldKW(html, kw) {
+  if (!kw) return html;
+  kw.split(/\s+/).filter(w => w.length > 3).forEach(w => {
+    try {
+      var re = new RegExp('(?<![<"\'\`])\\b(' + w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&') + ')\\b(?![^<]*>)', 'gi');
+      html = html.replace(re, '<strong>$1</strong>');
+    } catch(e) {}
+  });
+  return html;
+}
+
+function getH1(t) { var m=t.match(/^# (.+)/m); return m?m[1]:'Artikel'; }
+
+// ============================================================
+// PROCESS ARTICLE
+// ============================================================
+function processArt() {
+  var raw = document.getElementById('rawArt').value.trim();
+  if (!raw) { toast('⚠️ Artikel kosong!','er'); return; }
+
+  var kw     = document.getElementById('fkw').value.trim();
+  var title  = document.getElementById('mtitle').value.trim();
+  var desc   = document.getElementById('mdesc').value.trim();
+  var author = document.getElementById('auth').value.trim() || 'Admin';
+  var cat    = document.getElementById('cat').value.trim();
+  var today  = new Date().toISOString().split('T')[0];
+
+  var body = parseMD(raw);
+  if (kw) body = boldKW(body, kw);
+
+  // Build final HTML
+  var parts = [];
+
+  // 1. Meta comment
+  if (document.getElementById('inclMeta').checked) {
+    parts.push('<!-- fw:seo title="' + (title||getH1(raw)) + '" kw="' + kw + '" author="' + author + '" date="' + today + '" uid="' + postUID + '" -->');
+  }
+
+  // 2. Unique CSS
+  if (document.getElementById('inclCSS').checked) {
+    parts.push(buildPostCSS(postUID));
+  }
+
+  // 3. Schema
+  if (document.getElementById('inclSchema').checked) {
+    buildSchema(title||getH1(raw), desc, author, today, kw);
+    parts.push(schemaCode);
+  }
+
+  // 4. Content wrapper dengan unique class
+  parts.push('<div class="fw-' + postUID + '" data-post-uid="' + postUID + '" data-kw="' + kw + '">');
+  parts.push('');
+  // Geo banner placeholder
+  if (document.getElementById('inclGeo').checked) {
+    parts.push('<div class="fw-geo-banner-' + postUID + '"></div>');
+    parts.push('');
+  }
+  parts.push(body);
+  parts.push('</div>');
+
+  // 5. Geo JS
+  if (document.getElementById('inclGeo').checked) {
+    parts.push('');
+    parts.push(buildGeoJS(postUID, kw));
+  }
+
+  processedHTML = parts.join('\n');
+  document.getElementById('htmlOut').value = processedHTML;
+  document.getElementById('prevArea').innerHTML = '<div class="fw-' + postUID + '">' + body + '</div>';
+  document.getElementById('geoUID').textContent = postUID;
+
+  buildSEO(raw, kw, title, desc, document.getElementById('tags').value);
+  addLog('⚡ Diproses UID=' + postUID + ' | ' + raw.split(/\s+/).length + ' kata', 'ok');
+  toast('✅ Artikel siap!', 'ok');
+  updatePubBtns();
+  stab('pub');
+}
+
+// ============================================================
+// PUBLISH
+// ============================================================
+async function doPublish(forceDraft) {
+  if (!accessToken)    { toast('⚠️ Login dulu!','er'); return; }
+  if (!selectedBlogId) { toast('⚠️ Pilih blog!','er'); return; }
+  if (!processedHTML)  { toast('⚠️ Proses dulu!','er'); return; }
+
+  var title  = document.getElementById('mtitle').value.trim() || getH1(document.getElementById('rawArt').value);
+  var labels = document.getElementById('tags').value.split(',').map(t=>t.trim()).filter(Boolean);
+  var isDraft = forceDraft || document.getElementById('isDraft').checked;
+
+  setProgress(20);
+  addLog('⏳ Mengirim: "' + title + '" [' + (isDraft?'DRAFT':'PUBLISH') + ']...', 'inf');
+
+  try {
+    var url = 'https://www.googleapis.com/blogger/v3/blogs/' + selectedBlogId + '/posts' + (isDraft ? '?isDraft=true' : '');
+    var res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Authorization': 'Bearer ' + accessToken, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        kind: 'blogger#post',
+        blog: { id: selectedBlogId },
+        title: title,
+        content: processedHTML,
+        labels: labels
+      })
+    });
+    setProgress(80);
+    var data = await res.json();
+    if (data.error) throw new Error(data.error.message);
+
+    setProgress(100);
+    var status = isDraft ? 'DRAFT' : 'PUBLISHED';
+    addLog('✅ ' + status + ': "' + data.title + '"', 'ok');
+    if (data.url) addLog('🔗 ' + data.url, 'inf');
+
+    document.getElementById('lastpost').innerHTML =
+      '<div style="display:flex;flex-direction:column;gap:5px">' +
+      '<div>📌 <strong style="color:var(--txt)">' + data.title + '</strong></div>' +
+      '<div>Status: <span style="color:' + (isDraft?'var(--warn)':'var(--ok)') + ';font-weight:700">● ' + status + '</span></div>' +
+      '<div style="font-size:10px;color:var(--muted)">UID: ' + postUID + ' | Post ID: ' + (data.id||'-') + '</div>' +
+      (data.url ? '<a href="' + data.url + '" target="_blank" style="color:var(--acc);font-size:11px">🔗 Buka Post →</a>' : '') +
+      '</div>';
+
+    toast(isDraft ? '📝 Draft tersimpan!' : '🚀 Post dipublish!', 'ok');
+    setTimeout(() => setProgress(0), 1500);
+
+    // Generate UID baru untuk post berikutnya
+    postUID = genUIDval();
+    document.getElementById('postUid').textContent = postUID;
+
+  } catch(e) {
+    setProgress(0);
+    addLog('❌ Error: ' + e.message, 'err');
+    toast('Gagal: ' + e.message, 'er');
+  }
+}
+
+// ============================================================
+// SEO SCORE
+// ============================================================
+function buildSEO(raw, kw, title, desc, tags) {
+  var words = raw.split(/\s+/).length;
+  var kwl = kw.toLowerCase(), tl = title.toLowerCase(), dl = desc.toLowerCase();
+  var checks = [
+    { l:'Panjang artikel ≥ 300 kata',      p:words>=300,                     w:words>=150&&words<300,    m:words+' kata' },
+    { l:'Keyword di Meta Title',           p:kw&&tl.includes(kwl),            w:!kw,                     m:kw?(tl.includes(kwl)?'✓ Ada':'✗ Tidak'):'Keyword kosong' },
+    { l:'Keyword di Meta Description',     p:kw&&dl.includes(kwl),            w:!kw,                     m:kw?(dl.includes(kwl)?'✓ Ada':'✗ Tidak'):'Keyword kosong' },
+    { l:'Keyword di 100 kata pertama',     p:kw&&raw.toLowerCase().split(/\s+/).slice(0,100).join(' ').includes(kwl), w:!kw, m:kw?'Cek posisi':'Kosong' },
+    { l:'Meta Title 10–60 char',           p:title.length>=10&&title.length<=60, w:title.length>60,       m:title.length+' char' },
+    { l:'Meta Description 50–160 char',    p:desc.length>=50&&desc.length<=160,  w:desc.length>0&&desc.length<50, m:desc.length+' char' },
+    { l:'Ada H2/H3 subheading',            p:/^##+ /m.test(raw),              w:false,                   m:/^##+ /m.test(raw)?'✓ Ada':'✗ Tidak' },
+    { l:'Ada tags/labels',                 p:tags.trim().length>0,            w:false,                   m:tags.trim()?tags.split(',').length+' tag':'Kosong' },
+    { l:'Ada hyperlink',                   p:/\[[^\]]+\]\([^)]+\)/.test(raw), w:false,              m:/\[[^\]]+\]\([^)]+\)/.test(raw)?'✓ Ada':'✗ Tidak' },
+    { l:'Post UID unik tersedia',          p:!!postUID,                       w:false,                   m:postUID },
+  ];
+  var passed = checks.filter(c=>c.p).length;
+  var score  = Math.round(passed/checks.length*100);
+  var sc = score>=80?'g':score>=60?'w':'b';
+
+  var html = '<div class="sc"><div class="sch"><span class="sct">📊 SEO Score</span><span class="scb ' + sc + '">' + score + '/100</span></div><ul class="cl">';
+  checks.forEach(function(c) {
+    var cls = c.p?'p':c.w?'w':'f';
+    html += '<li class="' + cls + '"><span>' + (c.p?'✅':c.w?'⚠️':'❌') + '</span><span>' + c.l + ' — <em>' + c.m + '</em></span></li>';
+  });
+  html += '</ul></div>';
+
+  if (kw) {
+    var cnt  = (raw.toLowerCase().match(new RegExp(kwl.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'g'))||[]).length;
+    var dens = ((cnt/words)*100).toFixed(1);
+    var dc   = dens>=0.5&&dens<=2.5?'g':'w';
+    html += '<div class="sc" style="margin-top:8px"><div class="sch"><span class="sct">🔑 Keyword Density</span><span class="scb ' + dc + '">' + dens + '%</span></div>' +
+            '<p style="font-size:10px;color:var(--muted)">"<strong style=color:var(--txt)>' + kw + '</strong>" muncul <strong style=color:var(--txt)>' + cnt + '×</strong> dari ' + words + ' kata. Ideal: 0.5–2.5%</p></div>';
+  }
+  document.getElementById('seoPanel').innerHTML = html;
+}
+
+// ============================================================
+// SCHEMA
+// ============================================================
+function buildSchema(title, desc, author, date, kw) {
+  var obj = {
+    "@context":"https://schema.org","@type":"Article",
+    "headline":title,"description":desc||"",
+    "author":{"@type":"Person","name":author},
+    "datePublished":date,"dateModified":date,"keywords":kw||"",
+    "identifier":postUID,
+    "publisher":{"@type":"Organization","name":"Fourthwall.id",
+      "logo":{"@type":"ImageObject","url":"https://fourthwall.id/logo.png"}}
+  };
+  schemaCode = '<script type="application/ld+json">\n' + JSON.stringify(obj,null,2) + '\n<\/script>';
+  document.getElementById('schemaOut').textContent = schemaCode;
+}
+
+// ============================================================
+// AUTO SEO
+// ============================================================
+function autoSEO() {
+  var raw = document.getElementById('rawArt').value.trim();
+  if (!raw) { toast('⚠️ Isi artikel dulu!','er'); return; }
+
+  var h1m = raw.match(/^# (.+)/m);
+  if (h1m && !document.getElementById('mtitle').value) {
+    document.getElementById('mtitle').value = h1m[1].substring(0,60);
+    cc('mtitle','ct',60);
+  }
+
+  var tv = document.getElementById('mtitle').value;
+  if (tv && !document.getElementById('slug').value) {
+    document.getElementById('slug').value = tv.toLowerCase()
+      .replace(/[^a-z0-9\s-]/gi,'').replace(/\s+/g,'-').substring(0,60);
+  }
+
+  if (!document.getElementById('mdesc').value) {
+    var lines = raw.replace(/^#.+\n*/m,'').split('\n');
+    var fp = lines.find(l => l.replace(/^[#>\-\*].*/,'').trim().length > 50);
+    if (fp) {
+      document.getElementById('mdesc').value = fp.trim().substring(0,155) + '...';
+      cc('mdesc','cd',160);
+    }
+  }
+
+  if (!document.getElementById('fkw').value) {
+    var sw = 'yang dan di ke dari untuk dengan ini itu atau juga ada pada dalam adalah telah akan dapat jika tidak lebih'.split(' ');
+    var words = (raw.toLowerCase().match(/\b[a-z]{4,}\b/g)||[]);
+    var freq = {};
+    words.forEach(function(w) { if(!sw.includes(w)) freq[w]=(freq[w]||0)+1; });
+    var top = Object.entries(freq).sort((a,b)=>b[1]-a[1])[0];
+    if (top) document.getElementById('fkw').value = top[0];
+  }
+
+  toast('🤖 Auto SEO selesai!', 'ok');
+}
+
+// ============================================================
+// UTILS
+// ============================================================
+function stab(name) {
+  var names = ['pub','html','prev','seo','schema','geo'];
+  document.querySelectorAll('.tab').forEach((t,i) => t.classList.toggle('on', names[i]===name));
+  document.querySelectorAll('.tc').forEach(c => c.classList.remove('on'));
+  document.getElementById('tab-'+name).classList.add('on');
+}
+
+function cc(iid, cid, max) {
+  var v = document.getElementById(iid).value.length;
+  var el = document.getElementById(cid);
+  el.textContent = v + '/' + max;
+  el.className = 'cct' + (v>max?' o':v>max*.85?' w':'');
+}
+
+function setProgress(pct) {
+  document.getElementById('pfill').style.width = pct + '%';
+}
+
+function addLog(msg, type) {
+  var lg = document.getElementById('lg');
+  var now = new Date().toLocaleTimeString('id-ID');
+  var d = document.createElement('div');
+  d.className = 'le ' + (type||'');
+  d.textContent = '[' + now + '] ' + msg;
+  lg.appendChild(d);
+  lg.scrollTop = lg.scrollHeight;
+}
+
+function toast(msg, type) {
+  var t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast on ' + (type||'ok');
+  clearTimeout(t._t);
+  t._t = setTimeout(() => t.classList.remove('on'), 3000);
+}
+
+function doCopy(elId, msg) {
+  var val = typeof elId === 'string' ? document.getElementById(elId).value || document.getElementById(elId).textContent : elId;
+  if (!val) { toast('⚠️ Belum ada konten!','er'); return; }
+  navigator.clipboard.writeText(val).then(() => toast(msg,'ok')).catch(() => {
+    // fallback
+    var ta = document.createElement('textarea');
+    ta.value = val; document.body.appendChild(ta);
+    ta.select(); document.execCommand('copy');
+    document.body.removeChild(ta);
+    toast(msg,'ok');
+  });
+}
+
+function copyClean() {
+  var val = document.getElementById('htmlOut').value.replace(/<!--[\s\S]*?-->/g,'').trim();
+  navigator.clipboard.writeText(val).then(() => toast('✅ Clean HTML disalin!','ok'));
+}
+
+function dlHTML() {
+  var v = document.getElementById('htmlOut').value;
+  if (!v) { toast('⚠️ Proses dulu!','er'); return; }
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([v],{type:'text/html'}));
+  a.download = 'fw-' + postUID + '.html';
+  a.click();
+}
+
+function clearAll() {
+  ['rawArt','fkw','mtitle','slug','mdesc','cat','auth','tags','geopholder','htmlOut'].forEach(id => {
+    document.getElementById(id).value = '';
+  });
+  processedHTML = ''; schemaCode = '';
+  document.getElementById('prevArea').innerHTML = '<p style="color:#aaa;text-align:center;padding:40px 0">Preview muncul setelah diproses.</p>';
+  document.getElementById('seoPanel').innerHTML = '<p style="font-size:11px;color:var(--muted)">Proses artikel untuk melihat SEO score.</p>';
+  document.getElementById('schemaOut').textContent = 'Schema muncul setelah artikel diproses.';
+  ['wc','cc2','rt'].forEach(id => document.getElementById(id).textContent = '0');
+  updatePubBtns();
+  toast('🗑 Cleared', 'wn');
+}
+
+function loadSample() {
+  document.getElementById('rawArt').value = `# Rekomendasi Kuliner Terbaik di {kota} yang Wajib Dicoba
+
+Jika kamu sedang berada di {kota}, {negara}, kamu beruntung! Kota ini menyimpan kekayaan kuliner yang luar biasa dan sayang untuk dilewatkan. Dari makanan tradisional hingga restoran modern, semua tersedia di {kota}.
+
+## 1. Masakan Tradisional Khas {region}
+
+Setiap daerah di Indonesia memiliki cita rasa yang unik, termasuk {region}. Makanan tradisional di sini menggunakan rempah-rempah pilihan yang memberikan aroma dan rasa yang khas.
+
+### Apa yang Harus Dicoba
+- Nasi dengan lauk khas daerah setempat
+- Minuman tradisional dari bahan alami
+- **Dessert lokal** yang manis dan menyegarkan
+
+## 2. Restoran Modern dengan View Kota
+
+Di {kota}, kamu bisa menikmati makan sambil memandangi pemandangan kota yang indah. Banyak restoran modern yang menawarkan [reservasi online](https://www.google.com) untuk kemudahan pengunjung.
+
+> Pengalaman kuliner terbaik bukan hanya soal rasa, tapi juga suasana dan kebersamaan yang diciptakan di meja makan.
+
+## 3. Street Food Populer
+
+Street food di {kota} terkenal dengan harganya yang terjangkau namun rasanya tidak kalah dengan restoran mewah.
+
+1. Kunjungi pasar malam setempat
+2. Coba minimal 3 jenis street food berbeda
+3. Jangan lupa foto untuk kenangan!`;
+  document.getElementById('fkw').value = 'kuliner terbaik';
+  document.getElementById('cat').value = 'Kuliner';
+  document.getElementById('auth').value = 'Redaksi Fourthwall.id';
+  document.getElementById('tags').value = 'kuliner, wisata kuliner, rekomendasi makan, street food';
+  document.getElementById('rawArt').dispatchEvent(new Event('input'));
+  toast('📄 Contoh geo-aware dimuat!', 'wn');
+}
+
+// Live stats
+document.getElementById('rawArt').addEventListener('input', function() {
+  var t = this.value.trim();
+  var w = t ? t.split(/\s+/).length : 0;
+  document.getElementById('wc').textContent  = w;
+  document.getElementById('cc2').textContent = t.length;
+  document.getElementById('rt').textContent  = Math.max(1,Math.round(w/200));
+});
+
+// Init UID display
+document.getElementById('postUid').textContent = postUID;
+document.getElementById('geoUID').textContent = postUID;
+</script>
+</body>
+</html>
